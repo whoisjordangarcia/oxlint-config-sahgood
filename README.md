@@ -99,6 +99,16 @@ For `oxlint.config.ts` users, the presets are also exported as objects:
 `coreSafety`, `typescriptStrict`, `nextjs`, `nextTypescript`,
 `recommended` (default), `next`, and `oxfmt`.
 
+## Releasing
+
+Bump `version` in `package.json` and merge to `master`. That's it.
+
+`.github/workflows/publish.yml` runs on every push to `master`: it runs the
+tests, lint and format check, and if that version isn't on npm yet it
+publishes it (trusted publishing with provenance — no npm token stored in
+GitHub) and creates the `vX.Y.Z` GitHub release with generated notes. Pushes
+that don't change the version are no-ops.
+
 ## Migrating from eslint-config-jordangarcia
 
 1. Remove `eslint`, `eslint-config-jordangarcia`, `eslint-config-next`,
