@@ -1,12 +1,11 @@
 {
-  "plugins": ["typescript"],
+  "plugins": ["eslint", "oxc", "unicorn", "typescript"],
   "overrides": [
     {
       "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
         "no-array-constructor": "error",
-        "no-unused-expressions": "warn",
-        "no-unused-vars": "warn",
+        "no-unused-expressions": "error",
         "prefer-rest-params": "error",
         "prefer-spread": "error",
         "typescript/ban-ts-comment": "error",

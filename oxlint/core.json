@@ -1,9 +1,15 @@
 {
+  "plugins": ["eslint", "oxc", "unicorn", "typescript"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
   "rules": {
     "no-constant-binary-expression": "error",
     "no-constructor-return": "error",
     "no-self-compare": "error",
-    "no-template-curly-in-string": "warn",
+    "no-template-curly-in-string": "error",
     "no-unmodified-loop-condition": "error",
     "no-unreachable-loop": "error",
     "curly": ["error", "multi-line"],
@@ -23,14 +29,30 @@
     "prefer-promise-reject-errors": "error",
     "no-var": "error",
     "prefer-const": "error",
-    "no-console": "warn",
+    "no-console": "error",
     "no-debugger": "error",
     "no-alert": "error",
     "no-new-wrappers": "error",
-    "no-useless-concat": "warn",
+    "no-useless-concat": "error",
     "no-useless-rename": "error",
-    "object-shorthand": "warn",
-    "prefer-object-has-own": "warn",
-    "prefer-template": "warn"
+    "object-shorthand": "error",
+    "prefer-object-has-own": "error",
+    "prefer-template": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "no-await-in-loop": "off",
+    "no-underscore-dangle": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-set-has": "off",
+    "oxc/no-map-spread": "off"
   }
 }

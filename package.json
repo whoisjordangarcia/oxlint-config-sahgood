@@ -2,7 +2,34 @@
   "name": "oxlint-config-sahgood",
   "version": "1.0.0",
   "description": "Shared Oxlint + Oxfmt config for TypeScript + React projects (formerly eslint-config-jordangarcia)",
+  "keywords": [
+    "format",
+    "lint",
+    "nextjs",
+    "oxc",
+    "oxfmt",
+    "oxlint",
+    "react",
+    "typescript"
+  ],
+  "homepage": "https://github.com/whoisjordangarcia/oxlint-config-sahgood#readme",
+  "bugs": {
+    "url": "https://github.com/whoisjordangarcia/oxlint-config-sahgood/issues"
+  },
+  "license": "MIT",
+  "author": "Jordan Garcia",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whoisjordangarcia/oxlint-config-sahgood.git"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "oxlint",
+    "format.json"
+  ],
   "type": "module",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
@@ -12,47 +39,22 @@
     "./format.json": "./format.json",
     "./package.json": "./package.json"
   },
-  "files": [
-    "index.js",
-    "index.d.ts",
-    "oxlint",
-    "format.json"
-  ],
   "scripts": {
     "test": "node --test test.js",
     "lint": "oxlint",
     "format": "bun --bun oxfmt",
     "format:check": "bun --bun oxfmt --check"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/whoisjordangarcia/oxlint-config-sahgood.git"
+  "devDependencies": {
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000"
   },
-  "keywords": [
-    "oxlint",
-    "oxfmt",
-    "oxc",
-    "lint",
-    "format",
-    "typescript",
-    "react",
-    "nextjs"
-  ],
-  "author": "Jordan Garcia",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/whoisjordangarcia/oxlint-config-sahgood/issues"
-  },
-  "homepage": "https://github.com/whoisjordangarcia/oxlint-config-sahgood#readme",
   "peerDependencies": {
+    "oxfmt": ">=0.83.0",
     "oxlint": ">=1.98.0",
-    "oxlint-tsgolint": ">=7.0.2008",
-    "oxfmt": ">=0.83.0"
+    "oxlint-tsgolint": ">=7.0.2008"
   },
-  "engines": {
-    "node": ">=20.10"
-  },
-  "types": "./index.d.ts",
   "peerDependenciesMeta": {
     "oxlint-tsgolint": {
       "optional": true
@@ -61,9 +63,7 @@
       "optional": true
     }
   },
-  "devDependencies": {
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.1.2000"
+  "engines": {
+    "node": ">=20.10"
   }
 }

@@ -5,9 +5,11 @@ import { execFileSync } from "node:child_process";
 import config, {
   coreSafety,
   typescriptStrict,
+  react,
   nextjs,
   nextTypescript,
   recommended,
+  recommendedReact,
   next,
   oxfmt,
 } from "./index.js";
@@ -24,13 +26,23 @@ describe("oxlint-config-sahgood", () => {
     assert.deepEqual(next.extends, [
       coreSafety,
       typescriptStrict,
+      react,
       nextjs,
       nextTypescript,
+    ]);
+    assert.deepEqual(recommendedReact.extends, [
+      coreSafety,
+      typescriptStrict,
+      react,
     ]);
   });
 
   it("JSON presets extend files that exist", () => {
-    for (const f of ["recommended.json", "next.json"]) {
+    for (const f of [
+      "recommended.json",
+      "recommended-react.json",
+      "next.json",
+    ]) {
       const { extends: ext } = JSON.parse(
         readFileSync(new URL(`./oxlint/${f}`, import.meta.url)),
       );
@@ -68,14 +80,59 @@ describe("oxlint-config-sahgood", () => {
     assert.equal(tsRules["no-shadow"], "error");
   });
 
-  it("nextjs preset enables the Next, React and a11y plugins", () => {
-    assert.deepEqual(nextjs.plugins, ["nextjs", "react", "jsx-a11y", "import"]);
-    assert.equal(nextjs.rules["react/rules-of-hooks"], "error");
+  it("react preset covers hooks, the React Compiler rules and a11y", () => {
+    assert.equal(react.rules["react/rules-of-hooks"], "error");
+    assert.equal(react.rules["react/purity"], "error");
+    assert.ok(react.plugins.includes("jsx-a11y"));
   });
 
-  it("oxfmt keeps Prettier's 80-column width and sorts Tailwind classes", () => {
+  it("every preset lists the full plugin set (plugins replace the defaults)", () => {
+    for (const c of [
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]) {
+      for (const p of ["eslint", "oxc", "unicorn", "typescript"]) {
+        assert.ok(c.plugins?.includes(p), `missing ${p}`);
+      }
+    }
+  });
+
+  it("a rule is an error or off: no warnings anywhere", () => {
+    const json = JSON.stringify([
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]);
+    assert.equal(json.includes('"warn"'), false);
+    assert.deepEqual(coreSafety.categories, {
+      correctness: "error",
+      suspicious: "error",
+      perf: "error",
+    });
+  });
+
+  it("presets carry no ignorePatterns or env (extends drops them)", () => {
+    for (const c of [
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]) {
+      assert.equal(c.ignorePatterns, undefined);
+      assert.equal(c.env, undefined);
+    }
+  });
+
+  it("oxfmt keeps Prettier's 80-column width and sorts Tailwind + package.json", () => {
     assert.equal(oxfmt.printWidth, 80);
     assert.deepEqual(oxfmt.sortTailwindcss, {});
+    assert.deepEqual(oxfmt.sortPackageJson, {});
   });
 
   it("every rule name is known to the installed oxlint", () => {
@@ -90,12 +147,16 @@ describe("oxlint-config-sahgood", () => {
           `${scope.replaceAll("_", "-")}/${name}`,
         ]),
     );
-    const all = [coreSafety, nextjs, typescriptStrict, nextTypescript].flatMap(
-      (c) => [
-        ...Object.keys(c.rules ?? {}),
-        ...(c.overrides ?? []).flatMap((o) => Object.keys(o.rules)),
-      ],
-    );
+    const all = [
+      coreSafety,
+      react,
+      nextjs,
+      typescriptStrict,
+      nextTypescript,
+    ].flatMap((c) => [
+      ...Object.keys(c.rules ?? {}),
+      ...(c.overrides ?? []).flatMap((o) => Object.keys(o.rules)),
+    ]);
     const unknown = all.filter((r) => !known.has(r));
     assert.deepEqual(unknown, []);
   });

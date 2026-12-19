@@ -2,6 +2,7 @@
   "extends": [
     "./core.json",
     "./typescript.json",
+    "./react.json",
     "./nextjs.json",
     "./next-typescript.json"
   ]
