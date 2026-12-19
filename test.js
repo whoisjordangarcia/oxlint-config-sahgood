@@ -14,7 +14,7 @@ import config, {
   oxfmt,
 } from "./index.js";
 
-const tsRules = typescriptStrict.overrides[0].rules;
+const tsRules = typescriptStrict.rules;
 
 describe("oxlint-config-sahgood", () => {
   it("default export is the recommended preset (core + typescript)", () => {
@@ -60,23 +60,34 @@ describe("oxlint-config-sahgood", () => {
     ]);
   });
 
-  it("typescriptStrict turns on type-aware linting for TS files only", () => {
+  it("typescriptStrict turns on type-aware linting, for JS and TS alike", () => {
     assert.equal(typescriptStrict.options.typeAware, true);
-    assert.deepEqual(typescriptStrict.overrides[0].files, [
-      "**/*.ts",
-      "**/*.tsx",
-      "**/*.mts",
-      "**/*.cts",
-    ]);
+    assert.equal(typescriptStrict.overrides, undefined);
+  });
+
+  it("typescriptStrict options come from real projects", () => {
+    assert.deepEqual(tsRules["typescript/prefer-nullish-coalescing"][1], {
+      ignorePrimitives: { string: true },
+    });
+    assert.deepEqual(
+      tsRules["typescript/no-floating-promises"][1].allowForKnownSafeCalls[0]
+        .package,
+      "node:test",
+    );
+    assert.equal(
+      tsRules["typescript/switch-exhaustiveness-check"][1]
+        .considerDefaultExhaustiveForUnions,
+      true,
+    );
   });
 
   it("typescriptStrict catches floating promises and allows async onClick", () => {
-    assert.equal(tsRules["typescript/no-floating-promises"], "error");
+    assert.equal(tsRules["typescript/no-floating-promises"][0], "error");
     assert.equal(
       tsRules["typescript/no-misused-promises"][1].checksVoidReturn.attributes,
       false,
     );
-    assert.equal(tsRules["typescript/switch-exhaustiveness-check"], "error");
+    assert.equal(tsRules["typescript/switch-exhaustiveness-check"][0], "error");
     assert.equal(tsRules["no-shadow"], "error");
   });
 
@@ -136,16 +147,19 @@ describe("oxlint-config-sahgood", () => {
   });
 
   it("every rule name is known to the installed oxlint", () => {
+    // JSON, not the text listing: on GitHub Actions oxlint switches its
+    // default output to the github annotation format.
+    const oxlintBin = new URL("./node_modules/.bin/oxlint", import.meta.url)
+      .pathname;
+    const rules = JSON.parse(
+      execFileSync(oxlintBin, ["--rules", "-f", "json"], { encoding: "utf8" }),
+    );
     const known = new Set(
-      execFileSync("npx", ["oxlint", "--rules"], { encoding: "utf8" })
-        .split("\n")
-        .map((l) => l.trim().split(/\s+/).slice(-2))
-        .filter((p) => p.length === 2)
-        .flatMap(([scope, name]) => [
-          name,
-          `${scope}/${name}`,
-          `${scope.replaceAll("_", "-")}/${name}`,
-        ]),
+      rules.flatMap(({ scope, value }) => [
+        value,
+        `${scope}/${value}`,
+        `${scope.replaceAll("_", "-")}/${value}`,
+      ]),
     );
     const all = [
       coreSafety,

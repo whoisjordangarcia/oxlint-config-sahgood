@@ -53,6 +53,7 @@
     "unicorn/no-array-reverse": "off",
     "unicorn/prefer-add-event-listener": "off",
     "unicorn/prefer-set-has": "off",
-    "oxc/no-map-spread": "off"
+    "oxc/no-map-spread": "off",
+    "oxc/no-async-endpoint-handlers": "off"
   }
 }
