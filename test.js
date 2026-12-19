@@ -147,16 +147,19 @@ describe("oxlint-config-sahgood", () => {
   });
 
   it("every rule name is known to the installed oxlint", () => {
+    // JSON, not the text listing: on GitHub Actions oxlint switches its
+    // default output to the github annotation format.
+    const oxlintBin = new URL("./node_modules/.bin/oxlint", import.meta.url)
+      .pathname;
+    const rules = JSON.parse(
+      execFileSync(oxlintBin, ["--rules", "-f", "json"], { encoding: "utf8" }),
+    );
     const known = new Set(
-      execFileSync("npx", ["oxlint", "--rules"], { encoding: "utf8" })
-        .split("\n")
-        .map((l) => l.trim().split(/\s+/).slice(-2))
-        .filter((p) => p.length === 2)
-        .flatMap(([scope, name]) => [
-          name,
-          `${scope}/${name}`,
-          `${scope.replaceAll("_", "-")}/${name}`,
-        ]),
+      rules.flatMap(({ scope, value }) => [
+        value,
+        `${scope}/${value}`,
+        `${scope.replaceAll("_", "-")}/${value}`,
+      ]),
     );
     const all = [
       coreSafety,
