@@ -1,129 +1,110 @@
-# eslint-config-jordangarcia
+# oxlint-config-sahgood
 
-Shareable ESLint 9 flat config for TypeScript + React projects. Two composable layers of rules focused on catching real bugs, not stylistic opinions.
+Shared [Oxlint](https://oxc.rs/docs/guide/usage/linter) + [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
+config for TypeScript + React / Next.js projects. All lint and format settings
+live here; projects only point at them.
+
+Formerly `eslint-config-jordangarcia` (ESLint 9 flat config). Same rules,
+now running on the Rust-based oxc toolchain, plus Prettier-compatible
+formatting.
 
 ## Install
 
 ```bash
-npm install --save-dev eslint-config-jordangarcia eslint typescript-eslint
+bun add -d oxlint-config-sahgood oxlint oxlint-tsgolint oxfmt
 ```
 
-## Usage
+`oxlint-tsgolint` powers the type-aware rules (no-floating-promises,
+switch-exhaustiveness-check, …).
 
-### Everything (recommended)
+## Lint: `.oxlintrc.json`
 
-```js
-// eslint.config.mjs
-import eslintConfig from "eslint-config-jordangarcia";
+Next.js app:
 
-export default [
-  // ...your framework config (e.g. eslint-config-next)
-  ...eslintConfig,
-];
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/oxlint-config-sahgood/oxlint/next.json"]
+}
 ```
 
-### Pick what you need
+Any other TypeScript project:
 
-```js
-import { coreSafety, typescriptStrict } from "eslint-config-jordangarcia";
-
-export default [
-  coreSafety,         // JS best practices only
-  typescriptStrict,   // Type-checked TS rules only
-];
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/oxlint-config-sahgood/oxlint/recommended.json"]
+}
 ```
 
-### With Next.js
+JSON config works on every runtime and in the editor extension. Project-only
+rules (e.g. a `jsPlugins` entry for `eslint-plugin-drizzle`) go beside
+`extends`.
 
-```js
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
-import eslintConfig from "eslint-config-jordangarcia";
+### Presets
 
-export default defineConfig([
-  ...nextVitals,
-  ...nextTypescript,
-  ...eslintConfig,
-  globalIgnores([".next/**"]),
-  {
-    // Type-checked rules need the project service
-    files: ["**/*.ts", "**/*.tsx"],
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
+| File                          | What it does                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `oxlint/core.json`            | JS safety: strict equality, no param reassignment, no eval, prefer-const, …    |
+| `oxlint/typescript.json`      | Type-aware TS rules (turns on `typeAware`)                                     |
+| `oxlint/nextjs.json`          | Next.js, React, React Hooks / Compiler and jsx-a11y (≈ `next/core-web-vitals`) |
+| `oxlint/next-typescript.json` | typescript-eslint recommended (≈ `eslint-config-next/typescript`)              |
+| `oxlint/recommended.json`     | core + typescript                                                              |
+| `oxlint/next.json`            | all of the above                                                               |
+
+Oxlint's default `correctness` category stays on as well.
+
+## Format: `oxfmt.config.ts`
+
+```ts
+import { defineConfig } from "oxfmt";
+import { oxfmt } from "oxlint-config-sahgood";
+
+export default defineConfig({
+  ...oxfmt,
+});
+```
+
+Settings: Prettier defaults (80 columns) with Tailwind class sorting.
+`.oxfmtrc.json` has no `extends`, which is why this one is a TS file. Run it
+as `bun --bun oxfmt` so the `.ts` config loads on any Node build.
+
+## Scripts and pre-commit
+
+```json
+{
+  "scripts": {
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "bun --bun oxfmt",
+    "format:check": "bun --bun oxfmt --check",
+    "prepare": "husky"
   },
-]);
+  "lint-staged": {
+    "*": "bun --bun oxfmt --no-error-on-unmatched-pattern",
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": "oxlint --fix --deny-warnings"
+  }
+}
 ```
 
-### With Vite / vanilla React
+`.husky/pre-commit`:
 
-```js
-import eslintConfig from "eslint-config-jordangarcia";
-import tseslint from "typescript-eslint";
-
-export default tseslint.config(
-  ...tseslint.configs.recommended,
-  ...eslintConfig,
-  {
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
-);
+```sh
+bunx lint-staged --concurrent false
 ```
 
-## What's included
+## JS API
 
-### `coreSafety` — JS best practices
+For `oxlint.config.ts` users, the presets are also exported as objects:
+`coreSafety`, `typescriptStrict`, `nextjs`, `nextTypescript`,
+`recommended` (default), `next`, and `oxfmt`.
 
-| Rule | Catches |
-|------|---------|
-| `no-console` (warn) | Leftover debug logging |
-| `no-debugger` / `no-alert` | Debugging artifacts in production |
-| `eqeqeq` | `==` instead of `===` |
-| `curly` | Missing braces on multi-line blocks |
-| `no-eval` | Security vulnerabilities |
-| `no-param-reassign` | Mutating function parameters |
-| `no-sequences` | Comma operator (almost always a bug) |
-| `no-throw-literal` | Throwing strings instead of `Error` objects |
-| `no-unneeded-ternary` | `x ? true : false` instead of `x` |
-| `no-useless-return` | Dead return statements |
-| `prefer-const` / `no-var` | Accidental mutation |
-| `prefer-promise-reject-errors` | Rejecting with non-Error values |
-| `no-constant-binary-expression` | Always-truthy/falsy conditions |
-| `no-template-curly-in-string` | `'${name}'` with single quotes |
-| `no-self-compare` | Likely NaN check bugs |
-| `no-unreachable-loop` | Loops that always break first iteration |
-| `prefer-template` (warn) | String concatenation |
-| `prefer-object-has-own` (warn) | Modern `Object.hasOwn()` |
-| `object-shorthand` (warn) | `{ x: x }` instead of `{ x }` |
+## Migrating from eslint-config-jordangarcia
 
-### `typescriptStrict` — Type-checked TS rules
-
-Requires `parserOptions.projectService: true` in your config.
-
-| Rule | Catches |
-|------|---------|
-| `no-floating-promises` | Forgotten `await` |
-| `no-misused-promises` | Async functions where sync expected |
-| `await-thenable` | `await`-ing non-promises |
-| `switch-exhaustiveness-check` | Missing cases in switch on unions/enums |
-| `no-shadow` | Variable shadowing across scopes |
-| `prefer-nullish-coalescing` (warn) | `\|\|` where `??` is correct (`0` and `""` treated as falsy) |
-| `prefer-optional-chain` (warn) | `a && a.b && a.b.c` instead of `a?.b?.c` |
-| `restrict-template-expressions` (warn) | Objects in template literals |
-| `require-await` (warn) | `async` without `await` |
-| `no-unnecessary-type-assertion` (warn) | Redundant `as` casts |
-| `no-unnecessary-condition` (warn) | Dead code from impossible conditions |
-| `consistent-type-imports` (warn) | Missing `import type` |
-
-## License
-
-MIT
+1. Remove `eslint`, `eslint-config-jordangarcia`, `eslint-config-next`,
+   `prettier` and `prettier-plugin-tailwindcss`; delete `eslint.config.*` and
+   `prettier.config.*`.
+2. Add the files above.
+3. If `tsconfig.json` sets `baseUrl`, remove it — tsgolint (TypeScript 7)
+   rejects it; `paths` entries starting with `./` work without it.
+4. `// eslint-disable` comments keep working; Oxlint honours them.

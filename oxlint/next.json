@@ -1,0 +1,8 @@
+{
+  "extends": [
+    "./core.json",
+    "./typescript.json",
+    "./nextjs.json",
+    "./next-typescript.json"
+  ]
+}
