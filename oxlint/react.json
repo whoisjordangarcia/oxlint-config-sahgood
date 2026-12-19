@@ -54,6 +54,14 @@
     "import/no-named-as-default": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
     "react/no-object-type-as-default-prop": "off",
-    "react/exhaustive-effect-dependencies": "off"
+    "react/exhaustive-effect-dependencies": "off",
+    "jsx-a11y/no-redundant-roles": [
+      "error",
+      {
+        "nav": ["navigation"],
+        "ul": ["list"],
+        "ol": ["list"]
+      }
+    ]
   }
 }

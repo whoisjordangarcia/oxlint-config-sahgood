@@ -68,6 +68,19 @@ the JSON files by path works on any runtime with no setup.
 | `oxlint/recommended-react.json` | core + typescript + react                                                  |
 | `oxlint/next.json`              | core + typescript + react + nextjs + next-typescript                       |
 
+### Options tuned from real projects
+
+| Rule                                     | Option                                                      | Why                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `typescript/prefer-nullish-coalescing`   | `ignorePrimitives: { string: true }`                        | `a                                                                       |     | b`on strings is how an empty string falls back;`??` would change behaviour |
+| `typescript/no-floating-promises`        | `node:test`'s `test`/`it`/`describe`/`suite` are known-safe | The runner tracks them; `void test(...)` was pure noise                  |
+| `typescript/switch-exhaustiveness-check` | `considerDefaultExhaustiveForUnions`                        | A `default` covers huge external unions (e.g. Stripe's ~250 event types) |
+| `jsx-a11y/no-redundant-roles`            | allow `role="list"` on `ul`/`ol`                            | Safari/VoiceOver drop list semantics under `list-style: none`            |
+| `typescript/no-misused-promises`         | `checksVoidReturn.attributes: false`                        | `onClick={async () => …}` is fine in React                               |
+
+Type-aware rules apply to JS files too (tsgolint infers types), so a plain-JS
+project gets floating-promise and misused-promise checks as well.
+
 ### Rules turned off, and why
 
 Measured against eight real projects; each of these was almost entirely
@@ -89,6 +102,8 @@ deliberate code rather than bugs (most match t3code's list):
 | `import/no-named-as-default`                                                                 | False positive on packages like `clsx`                                         |
 | `jsx-a11y/prefer-tag-over-role`                                                              | Custom widgets (`role="radio"`) legitimately use ARIA roles                    |
 | `react/no-object-type-as-default-prop`                                                       | Noise; React Compiler handles memoization                                      |
+| `oxc/no-async-endpoint-handlers`                                                             | Assumes Express; Fastify and others await async handlers by design             |
+| `typescript/no-useless-default-assignment`                                                   | Errors on every file of a tsconfig without `strictNullChecks`                  |
 | `react/exhaustive-effect-dependencies`                                                       | Duplicates `react-hooks/exhaustive-deps`, which existing disable comments name |
 
 ## Format: `oxfmt.config.ts`
@@ -165,4 +180,12 @@ that don't change the version are no-ops.
    to `ignorePatterns`.
 4. If `tsconfig.json` sets `baseUrl`, remove it — tsgolint (TypeScript 7)
    rejects it; `paths` entries starting with `./` work without it.
-5. `// eslint-disable` comments keep working; Oxlint honours them.
+5. Fix findings in this order: `format` → `lint:fix` → `format` → fix the rest
+   by hand. Add any disable comment **after** formatting — the formatter can
+   move the flagged expression off the line a `disable-next-line` points at.
+6. Type-aware rules are wrong for files outside every tsconfig (e.g. tests
+   excluded from it): include them, or turn the noisy rule off for that glob
+   with a comment.
+7. After the migration, run `oxlint --report-unused-disable-directives` once
+   in a while: shared-config changes can make disable comments unnecessary.
+8. `// eslint-disable` comments keep working; Oxlint honours them.

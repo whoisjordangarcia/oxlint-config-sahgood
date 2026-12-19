@@ -12,41 +12,58 @@
     "typescript/no-unsafe-class-instance-assignment": "off",
     "typescript/unbound-method": "off",
     "typescript/no-redundant-type-constituents": "off",
-    "typescript/no-meaningless-void-operator": "off"
-  },
-  "overrides": [
-    {
-      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
-      "rules": {
-        "typescript/no-floating-promises": "error",
-        "typescript/no-misused-promises": [
-          "error",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-useless-default-assignment": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
           {
-            "checksVoidReturn": {
-              "attributes": false
-            }
-          }
-        ],
-        "typescript/await-thenable": "error",
-        "typescript/require-await": "error",
-        "typescript/no-unnecessary-type-assertion": "error",
-        "typescript/restrict-template-expressions": [
-          "error",
-          {
-            "allowNumber": true,
-            "allowBoolean": true
-          }
-        ],
-        "typescript/switch-exhaustiveness-check": "error",
-        "typescript/prefer-nullish-coalescing": "error",
-        "no-shadow": "error",
-        "typescript/consistent-type-imports": [
-          "error",
-          {
-            "prefer": "type-imports"
+            "from": "package",
+            "package": "node:test",
+            "name": ["test", "it", "describe", "suite"]
           }
         ]
       }
-    }
-  ]
+    ],
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": {
+          "attributes": false
+        }
+      }
+    ],
+    "typescript/await-thenable": "error",
+    "typescript/require-await": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/restrict-template-expressions": [
+      "error",
+      {
+        "allowNumber": true,
+        "allowBoolean": true
+      }
+    ],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "typescript/prefer-nullish-coalescing": [
+      "error",
+      {
+        "ignorePrimitives": {
+          "string": true
+        }
+      }
+    ],
+    "no-shadow": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "prefer": "type-imports"
+      }
+    ]
+  }
 }
