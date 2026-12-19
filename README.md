@@ -120,10 +120,18 @@ as `bun --bun oxfmt` so the `.ts` config loads on any Node build.
   },
   "lint-staged": {
     "*": "bun --bun oxfmt --no-error-on-unmatched-pattern",
-    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": "oxlint --fix --deny-warnings"
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
+      "oxlint --fix --deny-warnings",
+      "bun --bun oxfmt"
+    ]
   }
 }
 ```
+
+With `--concurrent false` the tasks run in order: everything is formatted,
+then JS/TS is lint-fixed **and formatted again**, because some fixes (e.g.
+`curly` adding braces) change formatting. After a project's first format,
+run `lint:fix` once: narrowing to 80 columns can split one-line `if`s.
 
 `.husky/pre-commit`:
 
