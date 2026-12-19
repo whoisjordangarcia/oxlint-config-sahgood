@@ -1,70 +1,163 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import config, { coreSafety, typescriptStrict } from "./index.js";
+import { readFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import config, {
+  coreSafety,
+  typescriptStrict,
+  react,
+  nextjs,
+  nextTypescript,
+  recommended,
+  recommendedReact,
+  next,
+  oxfmt,
+} from "./index.js";
 
-describe("eslint-config-jordangarcia", () => {
-  it("exports coreSafety with a name and rules", () => {
-    assert.equal(coreSafety.name, "jordangarcia/core-safety");
-    assert.ok(Object.keys(coreSafety.rules).length > 10);
+const tsRules = typescriptStrict.overrides[0].rules;
+
+describe("oxlint-config-sahgood", () => {
+  it("default export is the recommended preset (core + typescript)", () => {
+    assert.equal(config, recommended);
+    assert.deepEqual(recommended.extends, [coreSafety, typescriptStrict]);
   });
 
-  it("exports typescriptStrict with a name, files, and rules", () => {
-    assert.equal(typescriptStrict.name, "jordangarcia/typescript-strict");
-    assert.deepEqual(typescriptStrict.files, ["**/*.ts", "**/*.tsx"]);
-    assert.ok(Object.keys(typescriptStrict.rules).length > 5);
+  it("next preset layers everything for Next.js apps", () => {
+    assert.deepEqual(next.extends, [
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]);
+    assert.deepEqual(recommendedReact.extends, [
+      coreSafety,
+      typescriptStrict,
+      react,
+    ]);
   });
 
-  it("default export is an array of both configs", () => {
-    assert.ok(Array.isArray(config));
-    assert.equal(config.length, 2);
-    assert.equal(config[0], coreSafety);
-    assert.equal(config[1], typescriptStrict);
+  it("JSON presets extend files that exist", () => {
+    for (const f of [
+      "recommended.json",
+      "recommended-react.json",
+      "next.json",
+    ]) {
+      const { extends: ext } = JSON.parse(
+        readFileSync(new URL(`./oxlint/${f}`, import.meta.url)),
+      );
+      for (const e of ext) {
+        assert.ok(existsSync(new URL(`./oxlint/${e}`, import.meta.url)), e);
+      }
+    }
   });
 
-  it("coreSafety enforces strict equality", () => {
+  it("coreSafety enforces strict equality and no param reassignment", () => {
     assert.deepEqual(coreSafety.rules.eqeqeq, ["error", "always"]);
-  });
-
-  it("coreSafety prevents parameter mutation", () => {
     assert.deepEqual(coreSafety.rules["no-param-reassign"], [
       "error",
       { props: false },
     ]);
   });
 
-  it("coreSafety disables no-shadow in favor of TS version", () => {
-    assert.equal(coreSafety.rules["no-shadow"], "off");
-    assert.equal(
-      typescriptStrict.rules["@typescript-eslint/no-shadow"],
-      "error",
-    );
+  it("typescriptStrict turns on type-aware linting for TS files only", () => {
+    assert.equal(typescriptStrict.options.typeAware, true);
+    assert.deepEqual(typescriptStrict.overrides[0].files, [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.mts",
+      "**/*.cts",
+    ]);
   });
 
-  it("typescriptStrict catches floating promises", () => {
+  it("typescriptStrict catches floating promises and allows async onClick", () => {
+    assert.equal(tsRules["typescript/no-floating-promises"], "error");
     assert.equal(
-      typescriptStrict.rules["@typescript-eslint/no-floating-promises"],
-      "error",
+      tsRules["typescript/no-misused-promises"][1].checksVoidReturn.attributes,
+      false,
     );
+    assert.equal(tsRules["typescript/switch-exhaustiveness-check"], "error");
+    assert.equal(tsRules["no-shadow"], "error");
   });
 
-  it("typescriptStrict allows async onClick in JSX", () => {
-    const rule =
-      typescriptStrict.rules["@typescript-eslint/no-misused-promises"];
-    assert.equal(rule[0], "error");
-    assert.equal(rule[1].checksVoidReturn.attributes, false);
+  it("react preset covers hooks, the React Compiler rules and a11y", () => {
+    assert.equal(react.rules["react/rules-of-hooks"], "error");
+    assert.equal(react.rules["react/purity"], "error");
+    assert.ok(react.plugins.includes("jsx-a11y"));
   });
 
-  it("typescriptStrict enforces exhaustive switches", () => {
-    assert.equal(
-      typescriptStrict.rules["@typescript-eslint/switch-exhaustiveness-check"],
-      "error",
-    );
+  it("every preset lists the full plugin set (plugins replace the defaults)", () => {
+    for (const c of [
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]) {
+      for (const p of ["eslint", "oxc", "unicorn", "typescript"]) {
+        assert.ok(c.plugins?.includes(p), `missing ${p}`);
+      }
+    }
   });
 
-  it("typescriptStrict prefers nullish coalescing over ||", () => {
-    assert.equal(
-      typescriptStrict.rules["@typescript-eslint/prefer-nullish-coalescing"],
-      "warn",
+  it("a rule is an error or off: no warnings anywhere", () => {
+    const json = JSON.stringify([
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]);
+    assert.equal(json.includes('"warn"'), false);
+    assert.deepEqual(coreSafety.categories, {
+      correctness: "error",
+      suspicious: "error",
+      perf: "error",
+    });
+  });
+
+  it("presets carry no ignorePatterns or env (extends drops them)", () => {
+    for (const c of [
+      coreSafety,
+      typescriptStrict,
+      react,
+      nextjs,
+      nextTypescript,
+    ]) {
+      assert.equal(c.ignorePatterns, undefined);
+      assert.equal(c.env, undefined);
+    }
+  });
+
+  it("oxfmt keeps Prettier's 80-column width and sorts Tailwind + package.json", () => {
+    assert.equal(oxfmt.printWidth, 80);
+    assert.deepEqual(oxfmt.sortTailwindcss, {});
+    assert.deepEqual(oxfmt.sortPackageJson, {});
+  });
+
+  it("every rule name is known to the installed oxlint", () => {
+    const known = new Set(
+      execFileSync("npx", ["oxlint", "--rules"], { encoding: "utf8" })
+        .split("\n")
+        .map((l) => l.trim().split(/\s+/).slice(-2))
+        .filter((p) => p.length === 2)
+        .flatMap(([scope, name]) => [
+          name,
+          `${scope}/${name}`,
+          `${scope.replaceAll("_", "-")}/${name}`,
+        ]),
     );
+    const all = [
+      coreSafety,
+      react,
+      nextjs,
+      typescriptStrict,
+      nextTypescript,
+    ].flatMap((c) => [
+      ...Object.keys(c.rules ?? {}),
+      ...(c.overrides ?? []).flatMap((o) => Object.keys(o.rules)),
+    ]);
+    const unknown = all.filter((r) => !known.has(r));
+    assert.deepEqual(unknown, []);
   });
 });

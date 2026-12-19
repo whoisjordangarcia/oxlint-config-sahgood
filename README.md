@@ -1,129 +1,160 @@
-# eslint-config-jordangarcia
+# oxlint-config-sahgood
 
-Shareable ESLint 9 flat config for TypeScript + React projects. Two composable layers of rules focused on catching real bugs, not stylistic opinions.
+Shared [Oxlint](https://oxc.rs/docs/guide/usage/linter) + [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
+config for TypeScript + React / Next.js projects. All lint and format settings
+live here; projects only point at them.
+
+Formerly `eslint-config-jordangarcia` (ESLint 9 flat config). Same rules,
+now running on the Rust-based oxc toolchain, plus Prettier-compatible
+formatting.
 
 ## Install
 
 ```bash
-npm install --save-dev eslint-config-jordangarcia eslint typescript-eslint
+bun add -d oxlint-config-sahgood oxlint oxlint-tsgolint oxfmt
 ```
 
-## Usage
+`oxlint-tsgolint` powers the type-aware rules (no-floating-promises,
+switch-exhaustiveness-check, …).
 
-### Everything (recommended)
+## Lint: `.oxlintrc.json`
 
-```js
-// eslint.config.mjs
-import eslintConfig from "eslint-config-jordangarcia";
+Pick the preset for the project:
 
-export default [
-  // ...your framework config (e.g. eslint-config-next)
-  ...eslintConfig,
-];
+| Project                | `extends`                                                            |
+| ---------------------- | -------------------------------------------------------------------- |
+| Next.js app            | `./node_modules/oxlint-config-sahgood/oxlint/next.json`              |
+| Vite / other React app | `./node_modules/oxlint-config-sahgood/oxlint/recommended-react.json` |
+| TypeScript, no React   | `./node_modules/oxlint-config-sahgood/oxlint/recommended.json`       |
+
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/oxlint-config-sahgood/oxlint/next.json"],
+  "ignorePatterns": [".claude/**"]
+}
 ```
 
-### Pick what you need
+Things `extends` does **not** carry over, so they belong in the project's own
+file: `ignorePatterns` (gitignored files are skipped anyway), `env`,
+`settings` and project-only `jsPlugins` (e.g. `eslint-plugin-drizzle`).
 
-```js
-import { coreSafety, typescriptStrict } from "eslint-config-jordangarcia";
+Why JSON and not `oxlint.config.ts`: oxc recommends the TS form for shared
+packages, but it needs a Node build that can strip types (22.18+ with type
+stripping), and the editor extension and every machine must agree. Extending
+the JSON files by path works on any runtime with no setup.
 
-export default [
-  coreSafety,         // JS best practices only
-  typescriptStrict,   // Type-checked TS rules only
-];
+### Philosophy
+
+- **A rule is an error or it is off.** Warnings fail nothing, so nobody fixes
+  them (borrowed from [t3code](https://github.com/pingdotgg/t3code)). The
+  pre-commit hook still passes `--deny-warnings` as a backstop.
+- **Categories `correctness`, `suspicious` and `perf` are on as errors**, plus
+  the hand-picked rules below.
+- **Every preset lists the full plugin set** (`eslint`, `oxc`, `unicorn`,
+  `typescript`, …): setting `plugins` replaces Oxlint's defaults.
+- **No nursery rules that can fail a commit**, except `no-unreachable-loop`.
+
+### Presets
+
+| File                            | What it does                                                               |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `oxlint/core.json`              | Categories + JS safety: strict equality, no param reassignment, no eval, … |
+| `oxlint/typescript.json`        | Type-aware TS rules (turns on `typeAware`; needs `oxlint-tsgolint`)        |
+| `oxlint/react.json`             | React, React Hooks / Compiler, jsx-a11y                                    |
+| `oxlint/nextjs.json`            | Next.js rules (≈ `next/core-web-vitals`)                                   |
+| `oxlint/next-typescript.json`   | typescript-eslint recommended (≈ `eslint-config-next/typescript`)          |
+| `oxlint/recommended.json`       | core + typescript                                                          |
+| `oxlint/recommended-react.json` | core + typescript + react                                                  |
+| `oxlint/next.json`              | core + typescript + react + nextjs + next-typescript                       |
+
+### Rules turned off, and why
+
+Measured against eight real projects; each of these was almost entirely
+deliberate code rather than bugs (most match t3code's list):
+
+| Rule                                                                                         | Why off                                                                        |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `typescript/no-unsafe-type-assertion`                                                        | Narrowing casts are intentional; `tsc` still checks compatibility              |
+| `no-await-in-loop`                                                                           | Sequential awaits are usually on purpose (rate limits, ordering)               |
+| `no-underscore-dangle`                                                                       | `_private` / `__test` names are a convention, not a bug                        |
+| `unicorn/consistent-function-scoping`                                                        | Local helpers read better next to their use                                    |
+| `typescript/consistent-return`                                                               | Conflicts with early `return;` in effects and handlers                         |
+| `unicorn/no-array-sort`, `unicorn/no-array-reverse`                                          | Sorting a fresh array in place is fine                                         |
+| `unicorn/prefer-add-event-listener`, `unicorn/prefer-set-has`, `oxc/no-map-spread`           | Style, not correctness                                                         |
+| `typescript/no-unnecessary-boolean-literal-compare`, `…-type-conversion`, `…-type-arguments` | Style, not correctness                                                         |
+| `typescript/no-unsafe-class-instance-assignment`, `typescript/unbound-method`                | Noisy with libraries and DOM APIs                                              |
+| `typescript/no-redundant-type-constituents`, `typescript/no-meaningless-void-operator`       | Style, not correctness                                                         |
+| `import/no-unassigned-import`                                                                | Flags `import "./globals.css"` and test setup imports                          |
+| `import/no-named-as-default`                                                                 | False positive on packages like `clsx`                                         |
+| `jsx-a11y/prefer-tag-over-role`                                                              | Custom widgets (`role="radio"`) legitimately use ARIA roles                    |
+| `react/no-object-type-as-default-prop`                                                       | Noise; React Compiler handles memoization                                      |
+| `react/exhaustive-effect-dependencies`                                                       | Duplicates `react-hooks/exhaustive-deps`, which existing disable comments name |
+
+## Format: `oxfmt.config.ts`
+
+```ts
+import { defineConfig } from "oxfmt";
+import { oxfmt } from "oxlint-config-sahgood";
+
+export default defineConfig({
+  ...oxfmt,
+});
 ```
 
-### With Next.js
+Settings: Prettier defaults (80 columns) with Tailwind class sorting and
+`package.json` key sorting.
+`.oxfmtrc.json` has no `extends`, which is why this one is a TS file. Run it
+as `bun --bun oxfmt` so the `.ts` config loads on any Node build.
 
-```js
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
-import eslintConfig from "eslint-config-jordangarcia";
+## Scripts and pre-commit
 
-export default defineConfig([
-  ...nextVitals,
-  ...nextTypescript,
-  ...eslintConfig,
-  globalIgnores([".next/**"]),
-  {
-    // Type-checked rules need the project service
-    files: ["**/*.ts", "**/*.tsx"],
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
+```json
+{
+  "scripts": {
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "bun --bun oxfmt",
+    "format:check": "bun --bun oxfmt --check",
+    "prepare": "husky"
   },
-]);
+  "lint-staged": {
+    "*": "bun --bun oxfmt --no-error-on-unmatched-pattern",
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": "oxlint --fix --deny-warnings"
+  }
+}
 ```
 
-### With Vite / vanilla React
+`.husky/pre-commit`:
 
-```js
-import eslintConfig from "eslint-config-jordangarcia";
-import tseslint from "typescript-eslint";
-
-export default tseslint.config(
-  ...tseslint.configs.recommended,
-  ...eslintConfig,
-  {
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
-);
+```sh
+bunx lint-staged --concurrent false
 ```
 
-## What's included
+## JS API
 
-### `coreSafety` — JS best practices
+For `oxlint.config.ts` users, the presets are also exported as objects:
+`coreSafety`, `typescriptStrict`, `nextjs`, `nextTypescript`,
+`recommended` (default), `next`, and `oxfmt`.
 
-| Rule | Catches |
-|------|---------|
-| `no-console` (warn) | Leftover debug logging |
-| `no-debugger` / `no-alert` | Debugging artifacts in production |
-| `eqeqeq` | `==` instead of `===` |
-| `curly` | Missing braces on multi-line blocks |
-| `no-eval` | Security vulnerabilities |
-| `no-param-reassign` | Mutating function parameters |
-| `no-sequences` | Comma operator (almost always a bug) |
-| `no-throw-literal` | Throwing strings instead of `Error` objects |
-| `no-unneeded-ternary` | `x ? true : false` instead of `x` |
-| `no-useless-return` | Dead return statements |
-| `prefer-const` / `no-var` | Accidental mutation |
-| `prefer-promise-reject-errors` | Rejecting with non-Error values |
-| `no-constant-binary-expression` | Always-truthy/falsy conditions |
-| `no-template-curly-in-string` | `'${name}'` with single quotes |
-| `no-self-compare` | Likely NaN check bugs |
-| `no-unreachable-loop` | Loops that always break first iteration |
-| `prefer-template` (warn) | String concatenation |
-| `prefer-object-has-own` (warn) | Modern `Object.hasOwn()` |
-| `object-shorthand` (warn) | `{ x: x }` instead of `{ x }` |
+## Releasing
 
-### `typescriptStrict` — Type-checked TS rules
+Bump `version` in `package.json` and merge to `master`. That's it.
 
-Requires `parserOptions.projectService: true` in your config.
+`.github/workflows/publish.yml` runs on every push to `master`: it runs the
+tests, lint and format check, and if that version isn't on npm yet it
+publishes it (trusted publishing with provenance — no npm token stored in
+GitHub) and creates the `vX.Y.Z` GitHub release with generated notes. Pushes
+that don't change the version are no-ops.
 
-| Rule | Catches |
-|------|---------|
-| `no-floating-promises` | Forgotten `await` |
-| `no-misused-promises` | Async functions where sync expected |
-| `await-thenable` | `await`-ing non-promises |
-| `switch-exhaustiveness-check` | Missing cases in switch on unions/enums |
-| `no-shadow` | Variable shadowing across scopes |
-| `prefer-nullish-coalescing` (warn) | `\|\|` where `??` is correct (`0` and `""` treated as falsy) |
-| `prefer-optional-chain` (warn) | `a && a.b && a.b.c` instead of `a?.b?.c` |
-| `restrict-template-expressions` (warn) | Objects in template literals |
-| `require-await` (warn) | `async` without `await` |
-| `no-unnecessary-type-assertion` (warn) | Redundant `as` casts |
-| `no-unnecessary-condition` (warn) | Dead code from impossible conditions |
-| `consistent-type-imports` (warn) | Missing `import type` |
+## Migrating from eslint-config-jordangarcia
 
-## License
-
-MIT
+1. Remove `eslint`, `eslint-config-jordangarcia`, `eslint-config-next`,
+   `prettier` and `prettier-plugin-tailwindcss`; delete `eslint.config.*` and
+   `prettier.config.*`.
+2. Add the files above.
+3. If `.claude/worktrees` or other copies of the repo live inside it, add them
+   to `ignorePatterns`.
+4. If `tsconfig.json` sets `baseUrl`, remove it — tsgolint (TypeScript 7)
+   rejects it; `paths` entries starting with `./` work without it.
+5. `// eslint-disable` comments keep working; Oxlint honours them.
