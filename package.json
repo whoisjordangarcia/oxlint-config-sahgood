@@ -43,7 +43,9 @@
     "test": "node --test test.js",
     "lint": "oxlint",
     "format": "bun --bun oxfmt",
-    "format:check": "bun --bun oxfmt --check"
+    "format:check": "bun --bun oxfmt --check",
+    "test:unit": "node --test test.js",
+    "prepr": "bash scripts/prepr.sh"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
@@ -65,5 +67,6 @@
   },
   "engines": {
     "node": ">=20.10"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }
