@@ -58,3 +58,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v${{ steps.version.outputs.version }}" --target "$GITHUB_SHA" --generate-notes
+
+  notify:
+    if: ${{ always() && github.event_name == 'push' }}
+    needs: [publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    steps:
+      - uses: whoisjordangarcia/ci-notify@v1
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          needs: ${{ toJSON(needs) }}
+          billing-token: ${{ secrets.BILLING_TOKEN }}
