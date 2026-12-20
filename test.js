@@ -174,4 +174,19 @@ describe("oxlint-config-sahgood", () => {
     const unknown = all.filter((r) => !known.has(r));
     assert.deepEqual(unknown, []);
   });
+  it("react preset turns on the SEO/crawlability jsx-a11y rules as errors", () => {
+    for (const rule of [
+      "jsx-a11y/html-has-lang",
+      "jsx-a11y/lang",
+      "jsx-a11y/heading-has-content",
+      "jsx-a11y/anchor-has-content",
+      "jsx-a11y/anchor-is-valid",
+      "jsx-a11y/anchor-ambiguous-text",
+      "jsx-a11y/iframe-has-title",
+      "jsx-a11y/img-redundant-alt",
+      "jsx-a11y/no-distracting-elements",
+    ]) {
+      assert.equal(react.rules[rule], "error", rule);
+    }
+  });
 });

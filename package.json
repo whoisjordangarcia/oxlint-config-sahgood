@@ -1,6 +1,6 @@
 {
   "name": "oxlint-config-sahgood",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shared Oxlint + Oxfmt config for TypeScript + React projects (formerly eslint-config-jordangarcia)",
   "keywords": [
     "format",

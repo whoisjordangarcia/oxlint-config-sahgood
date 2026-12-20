@@ -78,6 +78,24 @@ the JSON files by path works on any runtime with no setup.
 | `jsx-a11y/no-redundant-roles`            | allow `role="list"` on `ul`/`ol`                            | Safari/VoiceOver drop list semantics under `list-style: none`            |
 | `typescript/no-misused-promises`         | `checksVoidReturn.attributes: false`                        | `onClick={async () => …}` is fine in React                               |
 
+### SEO and crawlability rules (`react.json`)
+
+Search engines and AI answer engines (GPTBot, ClaudeBot, PerplexityBot) read the
+server-rendered HTML, so markup that hurts screen readers hurts them too. These
+`jsx-a11y` rules are errors in every React preset:
+
+| Rule                                          | Catches                                                    |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| `html-has-lang`, `lang`                       | Missing or invalid `<html lang>` (language detection)      |
+| `heading-has-content`                         | Empty headings, which break the outline crawlers summarise |
+| `anchor-has-content`, `anchor-is-valid`       | Links with no text or no real `href` (not crawlable)       |
+| `anchor-ambiguous-text`                       | "click here" / "learn more" link text, which says nothing  |
+| `alt-text`, `img-redundant-alt`               | Images without useful alt text                             |
+| `iframe-has-title`, `no-distracting-elements` | Untitled embeds, `<marquee>`/`<blink>`                     |
+
+Lint can't check metadata routes; the sahgood-setup skill's marketing-site
+checklist covers `robots.ts`, `sitemap.ts`, `llms.txt` and JSON-LD.
+
 Type-aware rules apply to JS files too (tsgolint infers types), so a plain-JS
 project gets floating-promise and misused-promise checks as well.
 
