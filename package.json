@@ -45,7 +45,8 @@
     "format": "bun --bun oxfmt",
     "format:check": "bun --bun oxfmt --check",
     "test:unit": "node --test test.js",
-    "prepr": "bash scripts/prepr.sh"
+    "prepr": "bash scripts/prepr.sh",
+    "prepare": "git config extensions.worktreeConfig true && git config --worktree core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "oxfmt": "^0.83.0",
