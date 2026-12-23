@@ -186,7 +186,9 @@ Bump `version` in `package.json` and merge to `master`. That's it.
 tests, lint and format check, and if that version isn't on npm yet it
 publishes it (trusted publishing with provenance — no npm token stored in
 GitHub) and creates the `vX.Y.Z` GitHub release with generated notes. Pushes
-that don't change the version are no-ops.
+that don't change the version are no-ops. Run results reach Discord through
+the `ci.sahgood.com` webhook Worker (`whoisjordangarcia/ci-notify`), not a
+workflow job.
 
 ## Migrating from eslint-config-jordangarcia
 
